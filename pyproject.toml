@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "motionforge-video-engine"
+version = "0.1.0"
+description = "Standalone FFmpeg and FFprobe media processing engine"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Proprietary - no license granted" }
+dependencies = []
+
+[tool.setuptools]
+packages = ["engine"]

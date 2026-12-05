@@ -1,60 +1,71 @@
-# MotionForge AI Studio
+# Standalone Video Engine
 
-MotionForge AI is a human-centered AI video editing and animation studio interface. It combines a timeline-first editor workspace with a transparent AI Copilot that turns Bangla or English instructions into reviewable editing plans.
+A reusable, offline-first media-processing Python package powered by FFmpeg and FFprobe. This repository contains the engine, its tests, and engine documentation only; it is not a web editor or UI application.
 
-## Current prototype
+## Requirements
 
-The current repository contains a polished responsive frontend prototype with:
+- Python 3.10+
+- FFmpeg and FFprobe installed and available on `PATH`, or explicit executable paths supplied to `FFmpegManager`.
 
-- Cinematic dark workspace using violet for creative AI actions and cyan for processing states.
-- Studio navigation for Home, Projects, Assets, AI Studio, Templates and Render Queue.
-- Project-aware top bar with save status, undo/redo, preview and export actions.
-- Preview monitor with a cinematic anime scene, playback controls and aspect ratio control.
-- Multi-track timeline for video, VFX, voiceover, music and captions.
-- AI Copilot with natural-language prompt input, suggested commands, planned changes and approval-oriented UX.
-- Inspector panel for transforms, opacity, blend mode and color controls.
-- Import media modal with file selection and upload-state feedback.
-- Export progress toast and responsive narrow-screen behavior.
+No third-party Python runtime dependencies are required by the current engine modules.
 
-The rendering, storage, AI provider and worker actions are presentation-level integrations in this first frontend milestone. The UI is designed so those capabilities can be connected without replacing the editor structure.
-
-## Backend foundation
-
-The branch now includes a browser-safe Supabase client, authentication gate, Zod domain validation, debounced autosave/revision contracts and ordered Supabase migrations with RLS and atomic persistence RPCs. Configure Supabase using [SUPABASE_SETUP.md](./SUPABASE_SETUP.md). Until public Supabase environment variables are supplied, the site intentionally shows `Backend not configured` and remains a preview; it does not fabricate authentication, upload or export success.
-
-See [BACKEND_AUDIT.md](./BACKEND_AUDIT.md) for the current production boundary, security review and remaining phases.
-
-## Free Story Lab
-
-The editor now includes a zero-API-cost `Story Lab` workflow. Open it from the left navigation, choose a JPG/PNG/WebP reference image, write a Bengali or English scene prompt, select duration and aspect ratio, preview the cinematic camera move and download a WebM generated in the browser. This is a local photo animation rather than provider-backed AI video generation, so it works without buying an API key and does not pretend that a mock render is an AI result.
-
-## Run locally
+## Install from source
 
 ```bash
-pnpm install
-pnpm dev
+python -m pip install .
 ```
 
-Open `http://localhost:3000`.
+## Quick start
 
-For a production build:
+```python
+from engine.ffmpeg import FFmpegManager
+from engine.probe import probe_media
+from engine.trim import trim_video
+from engine.video import process_video
+from engine.audio import process_audio
+from engine.image import process_image
+
+manager = FFmpegManager()
+metadata = probe_media("input.mp4", manager)
+trimmed = trim_video("input.mp4", "trimmed.mp4", manager, start=2, duration=5)
+```
+
+Each operation returns structured metadata and uses FFmpeg subprocesses; media payloads are not loaded into Python memory. Commands are passed as argument arrays, not through a shell.
+
+## Modules
+
+- `engine.ffmpeg`: executable discovery, safe subprocess execution, progress, timeout and cancellation.
+- `engine.probe`: media metadata inspection through FFprobe.
+- `engine.trim`: video trimming.
+- `engine.video`: video transcode, bounded color adjustments and resize.
+- `engine.audio`: audio conversion, noise reduction, speed and pitch controls.
+- `engine.image`: image conversion, resize and classic sharpening/color operations.
+- `engine.analysis`: media and audio-level analysis.
+- `engine.capabilities`: local capability and optional-adapter status.
+- `engine.media_common`: shared validation and output handling.
+
+## Configuration
+
+- `VIDEO_ENGINE_FFMPEG`: optional path/name for FFmpeg.
+- `VIDEO_ENGINE_FFPROBE`: optional path/name for FFprobe.
+- `VIDEO_ENGINE_ENABLE_VIDEO=false`: disable video operations.
+- `VIDEO_ENGINE_ENABLE_AUDIO=false`: disable audio operations.
+- `VIDEO_ENGINE_ENABLE_IMAGE=false`: disable image operations.
+
+Optional adapter flags are documented in [docs/MEDIA_ENGINE_INTEGRATIONS.md](docs/MEDIA_ENGINE_INTEGRATIONS.md). Detection of an optional dependency does not mean an adapter is implemented.
+
+## Tests
 
 ```bash
-pnpm typecheck
-pnpm test
-pnpm build
-pnpm start
+python -m unittest discover -s tests -v
 ```
 
-## Planned integration layers
+Unit tests mock FFmpeg processes. They validate command construction and error handling, but do not replace integration tests against the actual FFmpeg build and codecs on the target platform.
 
-The next modules can be added behind the current UI contracts:
+## Android and other applications
 
-- AI planner: Gemini, OpenAI or Ollama with a strict JSON schema.
-- Media engine: FFmpeg/WebCodecs worker for trim, split, captions, overlays, chroma key, audio mixing and export.
-- Storage: multipart or resumable uploads with thumbnails and media metadata.
-- AI services: ComfyUI/AnimateDiff image-to-video, Edge-TTS, lip-sync and background removal.
-- Asset fetcher: license-aware Pexels/Pixabay integration through server-side routes.
-- Render queue: Redis/Celery/RQ or a provider-neutral job worker with progress events.
+The engine is currently a Python/FFmpeg package, not an Android SDK or browser/WASM engine. An Android app can integrate it only through a suitable packaged Python/native runtime or a separately deployed worker/service, with FFmpeg binaries built for the target ABI. Do not assume desktop FFmpeg executables can run on Android.
 
-Never commit API keys or private environment files. Add provider credentials only through a secure deployment environment.
+## Releases
+
+Tagged source releases can be downloaded from GitHub Releases. A source ZIP is not a prebuilt Android binary; platform-specific runtime bundles must be built and tested separately.
